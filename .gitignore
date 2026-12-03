@@ -1,0 +1,17 @@
+# build output
+out/
+out-test/
+CampusCue.jar
+*.class
+
+# runtime data (generated demo data, never commit real student data)
+data/
+backups/
+
+# IDE
+.idea/
+*.iml
+.vscode/
+.settings/
+.project
+.classpath
