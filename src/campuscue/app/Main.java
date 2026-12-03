@@ -42,6 +42,7 @@ public final class Main {
         try {
             context = AppContext.create(dataDir);
             seeded = DataSeeder.seedIfEmpty(context);
+            DataSeeder.seedDemoActivity(context);
         } catch (DataAccessException e) {
             JOptionPane.showMessageDialog(null, "CampusCue could not open its data folder:\n" + dataDir
                     + "\n\n" + e.getMessage(), "CampusCue – startup error", JOptionPane.ERROR_MESSAGE);

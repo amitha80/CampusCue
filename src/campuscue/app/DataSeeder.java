@@ -499,6 +499,114 @@ public final class DataSeeder {
         return true;
     }
 
+    // ---------------------------------------------------------------- demo student body
+
+    /** name, BITS-style ID used for the email, interests */
+    private static final String[][] DEMO_STUDENTS = {
+            {"Arjun Menon", "f20230011", "technical;ai;robotics"},
+            {"Fatima Al Hashimi", "f20230017", "cultural;dance;literature"},
+            {"Rohan Iyer", "f20230024", "music;cultural"},
+            {"Zainab Siddiqui", "f20230031", "technical;career;entrepreneurship"},
+            {"Karthik Raman", "f20230038", "sports;fitness"},
+            {"Mariam Yousuf", "f20230045", "literature;drama;debate"},
+            {"Aditya Sharma", "f20230052", "technical;coding;ai"},
+            {"Sneha Pillai", "f20230059", "dance;music;cultural"},
+            {"Omar Farooq", "f20230066", "entrepreneurship;career;finance"},
+            {"Priya Nair", "f20230073", "technical;design;photography"},
+            {"Yusuf Rahman", "f20230080", "sports;technical"},
+            {"Ananya Krishnan", "f20230087", "music;literature"},
+            {"Hamza Qureshi", "f20240012", "technical;robotics;electronics"},
+            {"Diya Mehta", "f20240019", "design;photography;cultural"},
+            {"Vikram Reddy", "f20240026", "career;technical"},
+            {"Noor Al Mansoori", "f20240033", "cultural;environment;social"},
+            {"Siddharth Rao", "f20240040", "coding;ai;technical"},
+            {"Ayesha Malik", "f20240047", "debate;literature;career"},
+            {"Rahul Nambiar", "f20240054", "sports;music"},
+            {"Ishita Gupta", "f20240061", "dance;drama"},
+            {"Abdullah Khan", "f20240068", "technical;entrepreneurship"},
+            {"Meera Joshi", "f20240075", "environment;social;cultural"},
+            {"Tanvi Kulkarni", "f20240082", "technical;design"},
+            {"Ali Hassan", "f20240089", "sports;fitness;career"},
+            {"Nikhil Varma", "f20240096", "music;photography"},
+            {"Sara Abdulla", "f20240103", "literature;debate"},
+            {"Varun Bhat", "f20240110", "robotics;electronics;technical"},
+            {"Lakshmi Suresh", "f20240117", "cultural;dance"},
+            {"Imran Sheikh", "f20240124", "finance;entrepreneurship"},
+            {"Pooja Das", "f20240131", "ai;coding;career"},
+            {"Kabir Malhotra", "f20250014", "music;drama;cultural"},
+            {"Hiba Rashid", "f20250021", "technical;ai"},
+            {"Aarav Patel", "f20250028", "sports;technical"},
+            {"Riya Chatterjee", "f20250035", "photography;design;cultural"},
+            {"Faisal Ahmed", "f20250042", "career;finance"},
+            {"Neha Agarwal", "f20250049", "literature;environment"},
+            {"Arnav Singh", "f20250056", "coding;robotics"},
+            {"Layla Haddad", "f20250063", "dance;music"},
+            {"Dhruv Kapoor", "f20250070", "sports;fitness"},
+            {"Shreya Banerjee", "f20250077", "debate;drama;literature"},
+            {"Mohammed Saleem", "f20250084", "technical;electronics"},
+            {"Kavya Shetty", "f20250091", "cultural;social"},
+            {"Rehan Mirza", "f20250098", "entrepreneurship;technical"},
+            {"Anjali Menon", "f20250105", "music;dance"},
+            {"Tariq Aziz", "f20250112", "sports;career"},
+            {"Nandini Rao", "f20250119", "ai;design"},
+            {"Ethan D'Souza", "f20250126", "photography;cultural;music"},
+            {"Sana Kazmi", "f20250133", "environment;social;debate"},
+    };
+
+    /**
+     * Adds a realistic student body and spreads their registrations over the
+     * approved events, so the catalogue does not show "0 registered" everywhere.
+     * Runs once per data folder (it checks for the first demo student), so it
+     * also upgrades data folders created before it existed.
+     *
+     * @return true if demo students were added
+     */
+    public static boolean seedDemoActivity(AppContext ctx) throws DataAccessException {
+        String marker = DEMO_STUDENTS[0][1] + EMAIL_DOMAIN;
+        if (!ctx.users().findWhere(u -> u.getEmail().equalsIgnoreCase(marker)).isEmpty()) {
+            return false;
+        }
+        LocalDateTime now = LocalDateTime.now(ctx.getClock()).withSecond(0).withNano(0);
+        String hash = PasswordUtil.hash(STUDENT_PASSWORD);
+        java.util.Random rnd = new java.util.Random(213L); // fixed seed: the same data on every machine
+
+        List<Student> students = new ArrayList<>();
+        for (String[] s : DEMO_STUDENTS) {
+            Student st = new Student(ctx.users().nextId(), s[0], s[1] + EMAIL_DOMAIN, hash, true,
+                    now.minusDays(20 + rnd.nextInt(200)));
+            st.setInterests(s[2]);
+            students.add(st);
+        }
+        ctx.users().saveAll(new ArrayList<User>(students));
+
+        List<Registration> regs = new ArrayList<>();
+        for (Event e : ctx.events().findAll()) {
+            if (e.getStatus() != EventStatus.APPROVED || e.getCapacity() < 10) {
+                continue; // tiny events (e.g. the futsal cup) keep their hand-made state
+            }
+            String eventId = e.getEventId();
+            List<Registration> existing = ctx.registrations().findWhere(r -> r.getEventId().equals(eventId)
+                    && r.getStatus() == RegistrationStatus.REGISTERED);
+            // leave a few seats free so the event stays open for live demos
+            int room = e.getCapacity() - existing.size() - 3;
+            int wanted = (int) Math.round(Math.min(e.getCapacity(), students.size()) * (0.2 + 0.6 * rnd.nextDouble()));
+            int count = Math.max(0, Math.min(room, wanted));
+            List<Student> pool = new ArrayList<>(students);
+            java.util.Collections.shuffle(pool, rnd);
+            LocalDateTime from = e.getCreatedAt() == null ? now.minusDays(14) : e.getCreatedAt();
+            LocalDateTime to = e.getRegistrationDeadline() != null && e.getRegistrationDeadline().isBefore(now)
+                    ? e.getRegistrationDeadline() : now;
+            long minutes = Math.max(1, java.time.Duration.between(from, to).toMinutes());
+            for (int i = 0; i < count; i++) {
+                LocalDateTime at = from.plusMinutes((long) (rnd.nextDouble() * minutes)).withSecond(0);
+                regs.add(new Registration(ctx.registrations().nextId(), pool.get(i).getUserId(), eventId,
+                        RegistrationStatus.REGISTERED, at.isAfter(now) ? now : at));
+            }
+        }
+        ctx.registrations().saveAll(regs);
+        return true;
+    }
+
     /** Factory step for calendar rows: W = workshop, C = conference/talk, anything else = club event. */
     private static Event newEvent(AppContext ctx, String type, String extra1, String extra2, User organiser) {
         String id = ctx.events().nextId();
