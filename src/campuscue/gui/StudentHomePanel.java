@@ -54,10 +54,10 @@ public class StudentHomePanel extends JPanel implements Refreshable, BaseDashboa
 
         JPanel stats = new JPanel(new GridLayout(1, 4, 12, 0));
         stats.setOpaque(false);
-        stats.add(statCard("Upcoming registrations", registeredCount));
-        stats.add(statCard("Registered this week", weekCount));
-        stats.add(statCard("Saved events", savedCount));
-        stats.add(statCard("Active reminders", remindersCount));
+        stats.add(statCard("Upcoming registrations", registeredCount, UIStyle.INFO_BG));
+        stats.add(statCard("Registered this week", weekCount, UIStyle.SUCCESS_BG));
+        stats.add(statCard("Saved events", savedCount, UIStyle.WARNING_BG));
+        stats.add(statCard("Active reminders", remindersCount, null));
 
         JPanel next = UIStyle.card();
         next.add(UIStyle.muted("YOUR NEXT EVENT"), BorderLayout.NORTH);
@@ -106,7 +106,7 @@ public class StudentHomePanel extends JPanel implements Refreshable, BaseDashboa
             public Component getListCellRendererComponent(JList<?> list, Object value, int index, boolean s, boolean f) {
                 super.getListCellRendererComponent(list, value, index, s, f);
                 Event e = (Event) value;
-                setText("<html><b>" + Toast.escape(e.getTitle()) + "</b><br><span style='color:#6B7089'>"
+                setText("<html><b>" + Toast.escape(e.getTitle()) + "</b><br><span style='color:#666666'>"
                         + e.getCategory() + " • " + DateTimeUtil.display(e.getStartDateTime()) + " • "
                         + Toast.escape(e.getVenue()) + "</span></html>");
                 setBorder(BorderFactory.createEmptyBorder(6, 8, 6, 8));
@@ -166,8 +166,8 @@ public class StudentHomePanel extends JPanel implements Refreshable, BaseDashboa
         return l;
     }
 
-    private JPanel statCard(String label, JLabel value) {
-        JPanel card = UIStyle.card();
+    private JPanel statCard(String label, JLabel value, java.awt.Color tint) {
+        JPanel card = tint == null ? UIStyle.card() : UIStyle.tintedCard(tint);
         card.add(UIStyle.muted(label.toUpperCase()), BorderLayout.NORTH);
         card.add(value, BorderLayout.CENTER);
         return card;

@@ -47,7 +47,7 @@ import java.util.Map;
 public class CalendarPanel extends JPanel implements Refreshable {
 
     private static final Color REGISTERED = UIStyle.PRIMARY;
-    private static final Color SAVED = UIStyle.ACCENT;
+    private static final Color SAVED = UIStyle.GOLD;
 
     private final AppContext ctx;
     private final User student;

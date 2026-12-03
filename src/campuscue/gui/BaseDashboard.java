@@ -93,10 +93,10 @@ public abstract class BaseDashboard extends JPanel {
         name.setForeground(Color.WHITE);
         JLabel role = new JLabel(user.getRole().getDisplayName());
         role.setFont(UIStyle.SMALL);
-        role.setForeground(new Color(0xA9AEDB));
+        role.setForeground(UIStyle.SIDEBAR_MUTED);
         JLabel uni = new JLabel(campuscue.util.AppInfo.UNIVERSITY);
         uni.setFont(UIStyle.SMALL);
-        uni.setForeground(new Color(0xA9AEDB));
+        uni.setForeground(UIStyle.SIDEBAR_MUTED);
         brand.add(name);
         brand.add(uni);
         brand.add(javax.swing.Box.createVerticalStrut(6));
@@ -113,10 +113,7 @@ public abstract class BaseDashboard extends JPanel {
         bottom.setBorder(BorderFactory.createEmptyBorder(0, 0, 16, 0));
         JButton password = navButton("Change password");
         password.addActionListener(e -> new ChangePasswordDialog(controller.getFrame(), ctx, user).setVisible(true));
-        JButton logout = navButton("Log out");
-        logout.addActionListener(e -> controller.logout());
         bottom.add(password);
-        bottom.add(logout);
         side.add(bottom, BorderLayout.SOUTH);
         return side;
     }
@@ -135,6 +132,9 @@ public abstract class BaseDashboard extends JPanel {
         who.setFont(UIStyle.BODY_BOLD);
         right.add(who);
         right.add(bell);
+        JButton logout = UIStyle.goldButton("LOG OUT");
+        logout.addActionListener(e -> controller.logout());
+        right.add(logout);
         bar.add(right, BorderLayout.EAST);
         return bar;
     }
@@ -144,7 +144,7 @@ public abstract class BaseDashboard extends JPanel {
         b.setUI(new javax.swing.plaf.basic.BasicButtonUI());
         b.setHorizontalAlignment(SwingConstants.LEFT);
         b.setFont(UIStyle.BODY);
-        b.setForeground(new Color(0xD5D8F0));
+        b.setForeground(UIStyle.SIDEBAR_TEXT);
         b.setBackground(UIStyle.SIDEBAR);
         b.setOpaque(true);
         b.setBorder(BorderFactory.createEmptyBorder(11, 24, 11, 12));
@@ -190,8 +190,12 @@ public abstract class BaseDashboard extends JPanel {
             boolean selected = entry.getKey().equals(name);
             JButton b = entry.getValue();
             b.putClientProperty("selected", selected);
-            b.setBackground(selected ? UIStyle.PRIMARY : UIStyle.SIDEBAR);
-            b.setForeground(selected ? Color.WHITE : new Color(0xD5D8F0));
+            b.setBackground(selected ? UIStyle.STRIPE_BLUE : UIStyle.SIDEBAR);
+            b.setForeground(selected ? Color.WHITE : UIStyle.SIDEBAR_TEXT);
+            b.setBorder(selected
+                    ? BorderFactory.createCompoundBorder(BorderFactory.createMatteBorder(0, 4, 0, 0, UIStyle.STRIPE_YELLOW),
+                    BorderFactory.createEmptyBorder(11, 20, 11, 12))
+                    : BorderFactory.createEmptyBorder(11, 24, 11, 12));
             b.setFont(selected ? UIStyle.BODY_BOLD : UIStyle.BODY);
         }
         if (section instanceof Refreshable) {

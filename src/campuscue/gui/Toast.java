@@ -33,7 +33,7 @@ public final class Toast {
         t.setForeground(Color.WHITE);
         JLabel m = new JLabel("<html><body style='width:260px'>" + escape(message) + "</body></html>");
         m.setFont(UIStyle.SMALL);
-        m.setForeground(new Color(0xD5D8F0));
+        m.setForeground(UIStyle.SIDEBAR_TEXT);
         p.add(t, BorderLayout.NORTH);
         p.add(m, BorderLayout.CENTER);
         w.setContentPane(p);

@@ -43,21 +43,30 @@ public final class UIStyle {
 
     private static final Logger LOG = Logger.getLogger(UIStyle.class.getName());
 
-    public static final Color PRIMARY = new Color(0x3F51B5);
-    public static final Color PRIMARY_DARK = new Color(0x283593);
-    public static final Color ACCENT = new Color(0xFF7043);
-    public static final Color BACKGROUND = new Color(0xF4F5FA);
+    // Palette shared with the BPDC Tele-Clinic app: BITS yellow / blue / red,
+    // material blue headings and buttons, gold secondary actions, pastel cards.
+    public static final Color PRIMARY = new Color(0x1976D2);
+    public static final Color PRIMARY_DARK = new Color(0x0D47A1);
+    public static final Color ACCENT = new Color(0xF44336);
+    public static final Color GOLD = new Color(0xB28704);
+    public static final Color STRIPE_YELLOW = new Color(0xFFC107);
+    public static final Color STRIPE_BLUE = new Color(0x1E88E5);
+    public static final Color STRIPE_RED = new Color(0xF44336);
+    public static final Color BACKGROUND = new Color(0xF5F7FA);
     public static final Color SURFACE = Color.WHITE;
-    public static final Color SIDEBAR = new Color(0x1F2340);
-    public static final Color SIDEBAR_HOVER = new Color(0x2E335A);
-    public static final Color TEXT = new Color(0x1F2333);
-    public static final Color MUTED = new Color(0x6B7089);
-    public static final Color BORDER = new Color(0xDDE0EC);
+    public static final Color SIDEBAR = new Color(0x0D47A1);
+    public static final Color SIDEBAR_HOVER = new Color(0x1565C0);
+    public static final Color SIDEBAR_TEXT = new Color(0xE3F2FD);
+    public static final Color SIDEBAR_MUTED = new Color(0x90CAF9);
+    public static final Color TEXT = new Color(0x212121);
+    public static final Color MUTED = new Color(0x666666);
+    public static final Color BORDER = new Color(0xD6DCE5);
     public static final Color SUCCESS = new Color(0x2E7D32);
-    public static final Color WARNING = new Color(0xB26A00);
-    public static final Color DANGER = new Color(0xC62828);
-    public static final Color INFO_BG = new Color(0xE8EAF6);
-    public static final Color WARNING_BG = new Color(0xFFF3E0);
+    public static final Color WARNING = new Color(0xB28704);
+    public static final Color DANGER = new Color(0xF44336);
+    public static final Color INFO_BG = new Color(0xDCEDFF);
+    public static final Color SUCCESS_BG = new Color(0xC8FFC8);
+    public static final Color WARNING_BG = new Color(0xFFF0D2);
 
     public static final String FONT_FAMILY = pickFont();
     public static final Font BODY = new Font(FONT_FAMILY, Font.PLAIN, 13);
@@ -126,10 +135,89 @@ public final class UIStyle {
         return b;
     }
 
+    public static JButton goldButton(String text) {
+        return flatButton(text, GOLD, Color.WHITE);
+    }
+
+    /** Loads a bundled image from campuscue/gui/images, or null if it is missing. */
+    public static java.awt.image.BufferedImage image(String name) {
+        java.net.URL url = UIStyle.class.getResource("images/" + name);
+        if (url == null) {
+            LOG.warning("Missing image resource: " + name);
+            return null;
+        }
+        try {
+            return javax.imageio.ImageIO.read(url);
+        } catch (java.io.IOException e) {
+            LOG.log(Level.WARNING, "Could not read image " + name, e);
+            return null;
+        }
+    }
+
+    /** The BITS Pilani crest scaled to the given height, or an empty label if the image is missing. */
+    public static JLabel logo(int height) {
+        java.awt.image.BufferedImage img = image("bits_logo.png");
+        if (img == null) {
+            return new JLabel();
+        }
+        int width = img.getWidth() * height / img.getHeight();
+        return new JLabel(new javax.swing.ImageIcon(img.getScaledInstance(width, height, java.awt.Image.SCALE_SMOOTH)));
+    }
+
+    /** The BITS Dubai campus photo, scaled to fill the width and cropped to the given height. */
+    public static JComponent campusBanner(int height) {
+        final java.awt.image.BufferedImage img = image("campus_banner.jpg");
+        JPanel banner = new JPanel() {
+            @Override
+            protected void paintComponent(java.awt.Graphics g) {
+                super.paintComponent(g);
+                if (img == null) {
+                    return;
+                }
+                java.awt.Graphics2D g2 = (java.awt.Graphics2D) g;
+                g2.setRenderingHint(java.awt.RenderingHints.KEY_INTERPOLATION,
+                        java.awt.RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+                double scale = Math.max((double) getWidth() / img.getWidth(), (double) getHeight() / img.getHeight());
+                int w = (int) Math.ceil(img.getWidth() * scale);
+                int h = (int) Math.ceil(img.getHeight() * scale);
+                // keep the bottom (the buildings) in view when the photo is cropped
+                g2.drawImage(img, (getWidth() - w) / 2, getHeight() - h, w, h, null);
+            }
+        };
+        banner.setBackground(STRIPE_BLUE);
+        banner.setPreferredSize(new Dimension(100, height));
+        return banner;
+    }
+
+    /** The yellow / blue / red band shown across the top of every screen. */
+    public static JComponent stripe() {
+        JPanel band = new JPanel(new java.awt.GridLayout(1, 3)) {
+            @Override
+            public Dimension getPreferredSize() {
+                return new Dimension(super.getPreferredSize().width, 8);
+            }
+        };
+        for (Color c : new Color[]{STRIPE_YELLOW, STRIPE_BLUE, STRIPE_RED}) {
+            JPanel part = new JPanel();
+            part.setBackground(c);
+            band.add(part);
+        }
+        return band;
+    }
+
+    /** A card filled with one of the pastel tints (INFO_BG, SUCCESS_BG, WARNING_BG). */
+    public static JPanel tintedCard(Color tint) {
+        JPanel p = new JPanel(new BorderLayout(8, 8));
+        p.setBackground(tint);
+        p.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createLineBorder(tint.darker()),
+                BorderFactory.createEmptyBorder(14, 16, 14, 16)));
+        return p;
+    }
+
     public static JLabel title(String text) {
         JLabel l = new JLabel(text);
         l.setFont(H1);
-        l.setForeground(TEXT);
+        l.setForeground(PRIMARY);
         return l;
     }
 
@@ -203,7 +291,7 @@ public final class UIStyle {
         table.getTableHeader().setReorderingAllowed(false);
         JTableHeader header = table.getTableHeader();
         header.setFont(BODY_BOLD);
-        header.setBackground(new Color(0xEEF0F7));
+        header.setBackground(new Color(0xEEEEEE));
         header.setForeground(TEXT);
         header.setPreferredSize(new Dimension(header.getPreferredSize().width, 30));
         DefaultTableCellRenderer statusRenderer = new DefaultTableCellRenderer() {

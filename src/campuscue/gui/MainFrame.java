@@ -34,7 +34,11 @@ public class MainFrame extends JFrame {
     }
 
     public void setScreen(JComponent screen, String subtitle) {
-        setContentPane(screen);
+        // every screen sits under the yellow / blue / red band
+        javax.swing.JPanel root = new javax.swing.JPanel(new java.awt.BorderLayout());
+        root.add(UIStyle.stripe(), java.awt.BorderLayout.NORTH);
+        root.add(screen, java.awt.BorderLayout.CENTER);
+        setContentPane(root);
         setTitle("CampusCue – " + subtitle);
         revalidate();
         repaint();

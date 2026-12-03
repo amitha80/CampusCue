@@ -36,11 +36,11 @@ public class AdminOverviewPanel extends JPanel implements Refreshable {
         this.admin = admin;
         JPanel stats = new JPanel(new GridLayout(1, 5, 12, 0));
         stats.setOpaque(false);
-        stats.add(card("Pending approvals", pending));
-        stats.add(card("Live upcoming events", live));
-        stats.add(card("Active registrations", registrations));
-        stats.add(card("Students", students));
-        stats.add(card("Inactive accounts", inactive));
+        stats.add(card("Pending approvals", pending, UIStyle.WARNING_BG));
+        stats.add(card("Live upcoming events", live, UIStyle.INFO_BG));
+        stats.add(card("Active registrations", registrations, UIStyle.SUCCESS_BG));
+        stats.add(card("Students", students, null));
+        stats.add(card("Inactive accounts", inactive, null));
 
         model = new EventTableModel(ctx, EventTableModel.Column.TITLE, EventTableModel.Column.DATE,
                 EventTableModel.Column.ORGANISER, EventTableModel.Column.SEATS, EventTableModel.Column.DEADLINE,
@@ -71,8 +71,8 @@ public class AdminOverviewPanel extends JPanel implements Refreshable {
         return l;
     }
 
-    private static JPanel card(String label, JLabel value) {
-        JPanel c = UIStyle.card();
+    private static JPanel card(String label, JLabel value, java.awt.Color tint) {
+        JPanel c = tint == null ? UIStyle.card() : UIStyle.tintedCard(tint);
         c.add(UIStyle.muted(label.toUpperCase()), BorderLayout.NORTH);
         c.add(value, BorderLayout.CENTER);
         return c;

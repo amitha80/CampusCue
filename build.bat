@@ -15,6 +15,9 @@ set "REL=--release 8"
 "%JAVAC%" --release 8 -version >nul 2>&1 || set "REL="
 "%JAVAC%" %REL% -encoding UTF-8 -sourcepath src -d out src\campuscue\app\Main.java
 if errorlevel 1 goto fail
+rem copy images (logo, campus banner) into the jar
+xcopy /s /q /y src\*.png out\ >nul
+xcopy /s /q /y src\*.jpg out\ >nul
 "%JARTOOL%" cfe CampusCue.jar campuscue.app.Main -C out .
 if errorlevel 1 goto fail
 echo.
