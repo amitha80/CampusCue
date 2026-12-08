@@ -577,7 +577,11 @@ public final class DataSeeder {
             st.setInterests(s[2]);
             students.add(st);
         }
-        ctx.users().saveAll(new ArrayList<User>(students));
+        List<User> toSave = new ArrayList<User>(students);
+        // Added by hand, outside DEMO_STUDENTS, so she takes no part in the random registrations
+        // below and the seeded data for everyone else stays exactly the same.
+        toSave.add(new Student(ctx.users().nextId(), "Amitha Gadipelli", "f20250375" + EMAIL_DOMAIN, hash, true, now));
+        ctx.users().saveAll(toSave);
 
         List<Registration> regs = new ArrayList<>();
         for (Event e : ctx.events().findAll()) {
