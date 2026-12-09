@@ -25,6 +25,7 @@ import campuscue.util.DateTimeUtil;
 import java.time.Clock;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
@@ -76,6 +77,31 @@ public class NotificationService implements NotificationListener {
         Notification n = new Notification(notifications.nextId(), userId, eventId, message,
                 LocalDateTime.now(clock), false, type);
         notifications.save(n);
+        fireCallbacks(n);
+        return n;
+    }
+
+    /**
+     * Sends one message to many users with a single file write. A loop of
+     * {@link #sendNotification} calls rewrites notifications.csv once per user,
+     * which is slow and, if one write fails, leaves the rest of the users without
+     * the message; this way they all get it or none do.
+     */
+    private void sendToAll(List<String> userIds, String eventId, List<String> messages, List<NotificationType> types)
+            throws DataAccessException {
+        LocalDateTime now = LocalDateTime.now(clock);
+        List<Notification> batch = new ArrayList<>(userIds.size());
+        for (int i = 0; i < userIds.size(); i++) {
+            batch.add(new Notification(notifications.nextId(), userIds.get(i), eventId, messages.get(i), now,
+                    false, types.get(i)));
+        }
+        notifications.saveAll(batch);
+        for (Notification n : batch) {
+            fireCallbacks(n);
+        }
+    }
+
+    private void fireCallbacks(Notification n) {
         for (Consumer<Notification> cb : callbacks) {
             try {
                 cb.accept(n);
@@ -83,7 +109,6 @@ public class NotificationService implements NotificationListener {
                 LOG.log(Level.WARNING, "Notification callback failed", e);
             }
         }
-        return n;
     }
 
     public List<Notification> getNotifications(User actor) throws AuthorizationException {
@@ -214,9 +239,9 @@ public class NotificationService implements NotificationListener {
         for (Bookmark b : bookmarks.findByEvent(event.getEventId())) {
             recipients.add(b.getStudentId());
         }
-        for (String studentId : recipients) {
-            sendNotification(studentId, event.getEventId(), message, type);
-        }
+        List<String> ids = new ArrayList<>(recipients);
+        sendToAll(ids, event.getEventId(), Collections.nCopies(ids.size(), message),
+                Collections.nCopies(ids.size(), type));
     }
 
     /**
@@ -226,6 +251,9 @@ public class NotificationService implements NotificationListener {
     private void notifyInterestedStudents(Event event) throws DataAccessException {
         String text = (event.getTitle() + " " + event.getCategory() + " " + event.getDescription()).toLowerCase();
         String when = " on " + DateTimeUtil.display(event.getDate()) + ".";
+        List<String> ids = new ArrayList<>();
+        List<String> messages = new ArrayList<>();
+        List<NotificationType> types = new ArrayList<>();
         for (User u : users.findByRole(Role.STUDENT)) {
             Student s = (Student) u;
             if (!s.isActive()) {
@@ -238,13 +266,15 @@ public class NotificationService implements NotificationListener {
                     break;
                 }
             }
+            ids.add(s.getUserId());
             if (matched != null) {
-                sendNotification(s.getUserId(), event.getEventId(), "New event matching your interest \""
-                        + matched + "\": " + event.getTitle() + when, NotificationType.RECOMMENDATION);
+                messages.add("New event matching your interest \"" + matched + "\": " + event.getTitle() + when);
+                types.add(NotificationType.RECOMMENDATION);
             } else {
-                sendNotification(s.getUserId(), event.getEventId(), "New event now open for registration: "
-                        + event.getTitle() + when, NotificationType.EVENT_UPDATE);
+                messages.add("New event now open for registration: " + event.getTitle() + when);
+                types.add(NotificationType.EVENT_UPDATE);
             }
         }
+        sendToAll(ids, event.getEventId(), messages, types);
     }
 }

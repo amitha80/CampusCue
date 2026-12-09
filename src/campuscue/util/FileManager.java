@@ -5,6 +5,7 @@ import java.io.BufferedWriter;
 import java.io.File;
 import java.io.IOException;
 import java.net.URISyntaxException;
+import java.nio.file.AccessDeniedException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
@@ -112,13 +113,44 @@ public class FileManager {
             if (Files.exists(target) && target.toAbsolutePath().startsWith(dataDir)) {
                 rollingBackup(target);
             }
-            try {
-                Files.move(temp, target, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
-            } catch (AtomicMoveNotSupportedException e) {
-                Files.move(temp, target, StandardCopyOption.REPLACE_EXISTING);
-            }
+            replaceWithRetry(temp, target);
         } finally {
             Files.deleteIfExists(temp);
+        }
+    }
+
+    /** How many times a refused replace is tried before giving up. */
+    private static final int REPLACE_ATTEMPTS = 6;
+
+    /**
+     * Moves the temp file over the target. On Windows another program (OneDrive,
+     * an antivirus scanner, the search indexer) often holds a file open for a
+     * moment right after it changes, and the replace is then refused with
+     * "access denied". That lock clears within milliseconds, so the move is
+     * retried a few times, waiting a little longer each time (under a second in total),
+     * before the error is reported.
+     */
+    private static void replaceWithRetry(Path temp, Path target) throws IOException {
+        for (int attempt = 1; ; attempt++) {
+            try {
+                try {
+                    Files.move(temp, target, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+                } catch (AtomicMoveNotSupportedException e) {
+                    Files.move(temp, target, StandardCopyOption.REPLACE_EXISTING);
+                }
+                return;
+            } catch (AccessDeniedException e) {
+                if (attempt >= REPLACE_ATTEMPTS) {
+                    throw e;
+                }
+                LOG.log(Level.FINE, "Replace of " + target.getFileName() + " refused, retrying", e);
+                try {
+                    Thread.sleep(50L * attempt);
+                } catch (InterruptedException ie) {
+                    Thread.currentThread().interrupt();
+                    throw e;
+                }
+            }
         }
     }
 
