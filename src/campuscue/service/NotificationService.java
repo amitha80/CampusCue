@@ -219,21 +219,31 @@ public class NotificationService implements NotificationListener {
         }
     }
 
-    /** When an event is published, tell students whose interests match it. */
+    /**
+     * When an event is published, tell every active student that it is now open.
+     * Students whose interests match the event get a personalised message instead.
+     */
     private void notifyInterestedStudents(Event event) throws DataAccessException {
         String text = (event.getTitle() + " " + event.getCategory() + " " + event.getDescription()).toLowerCase();
+        String when = " on " + DateTimeUtil.display(event.getDate()) + ".";
         for (User u : users.findByRole(Role.STUDENT)) {
             Student s = (Student) u;
             if (!s.isActive()) {
                 continue;
             }
+            String matched = null;
             for (String interest : s.getInterests()) {
-                if (text.contains(interest)) {
-                    sendNotification(s.getUserId(), event.getEventId(), "New event matching your interest \""
-                                    + interest + "\": " + event.getTitle() + " on " + DateTimeUtil.display(event.getDate()) + ".",
-                            NotificationType.RECOMMENDATION);
+                if (!interest.isEmpty() && text.contains(interest)) {
+                    matched = interest;
                     break;
                 }
+            }
+            if (matched != null) {
+                sendNotification(s.getUserId(), event.getEventId(), "New event matching your interest \""
+                        + matched + "\": " + event.getTitle() + when, NotificationType.RECOMMENDATION);
+            } else {
+                sendNotification(s.getUserId(), event.getEventId(), "New event now open for registration: "
+                        + event.getTitle() + when, NotificationType.EVENT_UPDATE);
             }
         }
     }
